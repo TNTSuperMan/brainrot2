@@ -1,4 +1,4 @@
-use std::{collections::HashMap, env::args, fs, process::ExitCode};
+use std::{collections::HashMap, env::args, fs, io::Read, process::ExitCode};
 
 use crate::{
     bytecode::{build::build_bytecode, bytecode::Bytecode, int::debug_exec_bytecode, toc},
@@ -37,7 +37,13 @@ fn gen_bytecode(
 fn main() -> ExitCode {
     start();
     if let [_, kind, file] = args().collect::<Vec<String>>().as_slice() {
-        let code = fs::read_to_string(&file).unwrap();
+        let code = if kind == "run_fuzz" {
+            let mut str = String::new();
+            std::io::stdin().read_to_string(&mut str).unwrap();
+            str
+        } else {
+            fs::read_to_string(&file).unwrap()
+        };
         match kind.as_str() {
             "dump_ir" => {
                 let (ir, _) = IR::parse(&code).unwrap();
@@ -95,7 +101,7 @@ fn main() -> ExitCode {
                 let (_, offset_ranges, ..) = gen_bytecode(&code);
                 println!("{:?}", offset_ranges);
             }
-            "run" => match exec::<false>(&code) {
+            "run" | "run_fuzz" => match exec::<false>(&code) {
                 Ok(()) => {}
                 Err(e) => {
                     eprintln!("{e:?}");
