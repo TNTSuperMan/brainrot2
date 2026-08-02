@@ -50,9 +50,11 @@ pub fn exec<const FLUSH: bool>(code: &str) -> Result<(), BrainrotError> {
     timeline!("ir executing");
 
     match exec_ir_with_poll::<FLUSH>(&ir_arc, &mut tape, &mut poller) {
-        Ok(Some((bytecodes, pc))) => {
-            timeline!("osr bytecode executing: {pc}");
-            match run::<FLUSH>(&bytecodes, pc, &mut tape, false) {
+        Ok(Some((bytecodes, bc_bc, ir_pc))) => {
+            timeline!("osr from %{ir_pc} ({:?})", ir_arc[ir_pc]);
+            timeline!("osr to %{bc_bc} ({})", bytecodes[bc_bc]);
+            timeline!("bytecode executing");
+            match run::<FLUSH>(&bytecodes, bc_bc, &mut tape, false) {
                 Ok(()) => {
                     timeline!("program ended");
                     Ok(())

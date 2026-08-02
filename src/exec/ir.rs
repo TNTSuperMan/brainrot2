@@ -13,7 +13,7 @@ pub fn exec_ir_with_poll<const FLUSH: bool>(
     ir: &[IR],
     tape: &mut Tape,
     poller: &mut BytecodeComputePoller,
-) -> Result<Option<(Vec<Bytecode>, usize)>, OutOfRangeError> {
+) -> Result<Option<(Vec<Bytecode>, usize, usize)>, OutOfRangeError> {
     let mut pc = 0;
     let mut stdin = stdin().lock();
     let mut stdout = stdout().lock();

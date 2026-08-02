@@ -8,11 +8,7 @@ pub struct IR {
 }
 impl Debug for IR {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.pointer.fmt(f)?;
-        f.write_str(" ")?;
-        self.opcode.fmt(f)?;
-        f.write_str("\n")?;
-        Ok(())
+        write!(f, "${} {:?} at {:?}", self.pointer, self.opcode, self.loc)
     }
 }
 

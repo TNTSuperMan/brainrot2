@@ -47,7 +47,9 @@ fn main() -> ExitCode {
         match kind.as_str() {
             "dump_ir" => {
                 let (ir, _) = IR::parse(&code).unwrap();
-                println!("{ir:?}");
+                for (i, op) in ir.into_iter().enumerate() {
+                    println!("%{i} {op:?}");
+                }
             }
             "dump_cfg" => {
                 let (ir, _) = IR::parse(&code).unwrap();

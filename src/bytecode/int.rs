@@ -3,7 +3,7 @@ use std::{
     ops::{Index, IndexMut},
 };
 
-use crate::{TAPE_LENGTH, bytecode::bytecode::Bytecode, log};
+use crate::{TAPE_LENGTH, bytecode::bytecode::Bytecode, timeline};
 
 struct Mem {
     offset: isize,
@@ -128,19 +128,19 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
             Bytecode::OffsetWithRangeCheck(o1, range) => {
                 mem.offset += *o1 as isize;
                 if opt && !range.contains(mem.offset as i32) {
-                    log!("deopt {pc}");
+                    timeline!("deopt {pc}");
                     opt = false;
                 } else if !opt {
-                    log!("opt {pc}");
+                    timeline!("opt {pc}");
                     opt = true;
                 }
             }
             Bytecode::RangeCheck(range) => {
                 if opt && !range.contains(mem.offset as i32) {
-                    log!("deopt {pc}");
+                    timeline!("deopt {pc}");
                     opt = false;
                 } else if !opt {
-                    log!("opt {pc}");
+                    timeline!("opt {pc}");
                     opt = true;
                 }
             }

@@ -48,13 +48,13 @@ impl BytecodeComputePoller {
             result: None,
         }
     }
-    pub fn poll(&mut self, pc: usize) -> Option<(Vec<Bytecode>, usize)> {
+    pub fn poll(&mut self, pc: usize) -> Option<(Vec<Bytecode>, usize, usize)> {
         if self.ended {
             None
         } else if self.result.is_some() {
             if let Some(to) = self.result.as_ref().unwrap().1.get(&pc).copied() {
                 let (bytecode, _) = self.result.take().unwrap();
-                Some((bytecode, to))
+                Some((bytecode, to, pc))
             } else {
                 None
             }
@@ -63,7 +63,7 @@ impl BytecodeComputePoller {
                 Err(mpsc::TryRecvError::Empty) => None,
                 Ok(Ok(result)) => {
                     if let Some(to) = result.1.get(&pc).copied() {
-                        Some((result.0, to))
+                        Some((result.0, to, pc))
                     } else {
                         self.result = Some(result);
                         None
