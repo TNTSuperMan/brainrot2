@@ -75,7 +75,7 @@ fn main() -> ExitCode {
             }
             "dump_bytecode" => {
                 for (i, c) in gen_bytecode(&code).0.0.iter().enumerate() {
-                    println!("%{i}  \t{c}");
+                    println!("%{i}  \t{c:?}");
                 }
             }
             "dump_classic_bytecode" => {

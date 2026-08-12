@@ -1,8 +1,7 @@
-use std::fmt::Display;
+use std::fmt::Debug;
 
 use crate::cfg::range::OffsetRange;
 
-#[derive(Debug)]
 pub enum Bytecode {
     SetC(i16, u8),
     SetL(i16, i16),
@@ -45,7 +44,7 @@ pub enum Bytecode {
     OutOut(i16, i16),
 }
 
-impl Display for Bytecode {
+impl Debug for Bytecode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::SetC(p1, c2) => write!(f, "${p1} = {c2}"),
