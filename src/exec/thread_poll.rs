@@ -3,7 +3,7 @@ use std::{
     num::TryFromIntError,
     sync::{
         Arc,
-        mpsc::{self, Receiver},
+        atomic::{AtomicBool, Ordering},
     },
     thread,
 };
@@ -15,16 +15,25 @@ use crate::{
     timeline,
 };
 
+type PollRes = (Vec<Bytecode>, HashMap<usize, usize>);
+
+pub enum PollState {
+    BeforeJoin(thread::JoinHandle<Result<PollRes, TryFromIntError>>),
+    Joined(PollRes),
+    Errored,
+}
+
 pub struct BytecodeComputePoller {
-    rx: Receiver<Result<(Vec<Bytecode>, HashMap<usize, usize>), TryFromIntError>>,
-    ended: bool,
-    result: Option<(Vec<Bytecode>, HashMap<usize, usize>)>,
+    state: PollState,
+    is_finished: Arc<AtomicBool>,
 }
 impl BytecodeComputePoller {
     pub fn init(ir_arc: Arc<Vec<IR>>) -> Self {
-        let (tx, rx) = mpsc::channel();
+        let is_finished = Arc::new(AtomicBool::new(false));
 
-        thread::spawn(move || {
+        let finished_clone = is_finished.clone();
+
+        let join_handle = thread::spawn(move || {
             timeline!("building cfg");
 
             let mut cfg = CFG::new(&ir_arc);
@@ -39,41 +48,47 @@ impl BytecodeComputePoller {
             let bytecode_result = build_bytecode(&cfg, &offset_ranges);
             timeline!("bytecode builded");
 
-            let _ = tx.send(bytecode_result);
+            finished_clone.store(true, Ordering::Release);
+
+            bytecode_result
         });
 
         Self {
-            rx,
-            ended: false,
-            result: None,
+            state: PollState::BeforeJoin(join_handle),
+            is_finished,
         }
     }
     pub fn poll(&mut self, pc: usize) -> Option<(Vec<Bytecode>, usize, usize)> {
-        if self.ended {
-            None
-        } else if self.result.is_some() {
-            if let Some(to) = self.result.as_ref().unwrap().1.get(&pc).copied() {
-                let (bytecode, _) = self.result.take().unwrap();
-                Some((bytecode, to, pc))
+        if self.is_finished.load(Ordering::Acquire) {
+            if let PollState::Joined(res) = &mut self.state {
+                if let Some(to) = res.1.get(&pc).copied() {
+                    Some((std::mem::take(&mut res.0), to, pc))
+                } else {
+                    None
+                }
             } else {
-                None
-            }
-        } else {
-            match self.rx.try_recv() {
-                Err(mpsc::TryRecvError::Empty) => None,
-                Ok(Ok(result)) => {
-                    if let Some(to) = result.1.get(&pc).copied() {
-                        Some((result.0, to, pc))
-                    } else {
-                        self.result = Some(result);
+                let PollState::BeforeJoin(handle) =
+                    std::mem::replace(&mut self.state, PollState::Errored)
+                else {
+                    unreachable!();
+                };
+                match handle.join() {
+                    Ok(Ok(res)) => {
+                        if let Some(to) = res.1.get(&pc).copied() {
+                            Some((res.0, to, pc))
+                        } else {
+                            self.state = PollState::Joined(res);
+                            None
+                        }
+                    }
+                    _ => {
+                        self.is_finished.store(false, Ordering::Release);
                         None
                     }
                 }
-                Ok(Err(_)) | Err(_) => {
-                    self.ended = true;
-                    None
-                }
             }
+        } else {
+            None
         }
     }
 }
