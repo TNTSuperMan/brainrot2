@@ -8,4 +8,3 @@ pub mod inline_deepbranch;
 pub mod inline_flow;
 pub mod inst_dce;
 pub mod refs;
-pub mod ssa;
