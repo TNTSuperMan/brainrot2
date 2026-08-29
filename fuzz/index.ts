@@ -1,5 +1,4 @@
 import { sleep, spawn } from "bun";
-import { optimizeNextInvocation } from "bun:jsc";
 
 const BF_MIN = 75;
 const BF_MAX = 500;
@@ -35,8 +34,6 @@ function randomBF(): string {
         }
     }
 }
-
-optimizeNextInvocation(randomBF);
 
 while (true) {
     const bf = randomBF();
