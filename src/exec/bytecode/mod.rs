@@ -6,11 +6,11 @@ use crate::{
     },
 };
 
-mod program;
-mod run_deopt;
-mod run_opt;
+pub mod program;
+pub mod run_deopt;
+pub mod run_opt;
 
-enum InterpretResult {
+pub enum InterpretResult {
     End,
     ToggleOpt(bool),
 }

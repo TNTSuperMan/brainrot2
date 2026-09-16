@@ -1,22 +1,26 @@
 use std::io::{Read, Write, stdin, stdout};
 
 use crate::{
-    bytecode::bytecode::Bytecode,
-    exec::{
-        tape::{OutOfRangeError, Tape},
-        thread_poll::BytecodeComputePoller,
-    },
+    exec::tape::{OutOfRangeError, Tape},
     ir::ir::{IR, IROp},
 };
 
-pub fn exec_ir_with_poll<const FLUSH: bool>(
+pub fn exec_ir_with_poll<const FLUSH: bool, Q, F: FnMut(usize) -> Option<Q>>(
     ir: &[IR],
     tape: &mut Tape,
-    poller: &mut BytecodeComputePoller,
-) -> Result<Option<(Vec<Bytecode>, usize, usize)>, OutOfRangeError> {
+    on_osr_event: &mut F,
+) -> Result<Option<Q>, OutOfRangeError> {
     let mut pc = 0;
     let mut stdin = stdin().lock();
     let mut stdout = stdout().lock();
+
+    macro_rules! try_osr {
+        () => {
+            if let Some(q) = on_osr_event(pc) {
+                return Ok(Some(q));
+            }
+        };
+    }
 
     loop {
         let IR {
@@ -56,27 +60,21 @@ pub fn exec_ir_with_poll<const FLUSH: bool>(
                 }
             }
             IROp::JumpZero(addr) => {
-                if let Some(p_ret) = poller.poll(pc) {
-                    return Ok(Some(p_ret));
-                }
+                try_osr!();
                 if tape.get(*pointer)? == 0 {
                     pc = *addr as usize;
                     continue;
                 }
             }
             IROp::JumpNotZero(addr) => {
-                if let Some(p_ret) = poller.poll(pc) {
-                    return Ok(Some(p_ret));
-                }
+                try_osr!();
                 if tape.get(*pointer)? != 0 {
                     pc = *addr as usize;
                     continue;
                 }
             }
             IROp::JumpNotZeroWithOffset(step, addr) => {
-                if let Some(p_ret) = poller.poll(pc) {
-                    return Ok(Some(p_ret));
-                }
+                try_osr!();
                 tape.offset(*step);
                 if tape.get(*pointer)? != 0 {
                     pc = *addr as usize;

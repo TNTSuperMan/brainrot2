@@ -11,10 +11,10 @@ use crate::{
     timeline,
 };
 
-mod bytecode;
-mod ir;
-mod tape;
-mod thread_poll;
+pub mod bytecode;
+pub mod ir;
+pub mod tape;
+pub mod thread_poll;
 
 pub enum BrainrotError {
     SyntaxError(SyntaxError),
@@ -49,7 +49,7 @@ pub fn exec<const FLUSH: bool>(code: &str) -> Result<(), BrainrotError> {
 
     timeline!("ir executing");
 
-    match exec_ir_with_poll::<FLUSH>(&ir_arc, &mut tape, &mut poller) {
+    match exec_ir_with_poll::<FLUSH, _, _>(&ir_arc, &mut tape, &mut |pc| poller.poll(pc)) {
         Ok(Some((bytecodes, bc_bc, ir_pc))) => {
             timeline!("osr from %{ir_pc} ({:?})", ir_arc[ir_pc]);
             timeline!("osr to %{bc_bc} ({:?})", bytecodes[bc_bc]);

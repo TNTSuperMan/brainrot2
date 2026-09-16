@@ -1,9 +1,9 @@
-use std::{collections::HashMap, env::args, fs, io::Read, process::ExitCode};
+use std::{collections::HashMap, convert::Infallible, env::args, fs, io::Read, process::ExitCode};
 
 use crate::{
     bytecode::{build::build_bytecode, bytecode::Bytecode, int::debug_exec_bytecode, toc},
     cfg::{cfg::CFG, dot::cfg_to_dot, range::OffsetRange},
-    exec::exec,
+    exec::{bytecode::run, exec, ir::exec_ir_with_poll, tape::Tape},
     ir::ir::IR,
     log::start,
 };
@@ -83,9 +83,19 @@ fn main() -> ExitCode {
                     println!("{c:?}");
                 }
             }
+            "exec_ir" => {
+                let (ir, mul_offset) = IR::parse(&code).unwrap();
+                let mut tape = Tape::new(mul_offset);
+                timeline!("ir init");
+                exec_ir_with_poll::<false, Infallible, _>(&ir, &mut tape, &mut |_| None).unwrap();
+                timeline!("fin");
+            }
             "exec_bytecode" => {
                 let ((bytecodes, _), _, mul_offset) = gen_bytecode(&code);
-                debug_exec_bytecode::<false>(&bytecodes, mul_offset as i16, [0; TAPE_LENGTH], 0);
+                let mut tape = Tape::new(mul_offset);
+                timeline!("bc init");
+                run::<false>(&bytecodes, 0, &mut tape, false).unwrap();
+                timeline!("fin");
             }
             "check_exec_counts" => {
                 let ((bytecodes, _), _, mul_offset) = gen_bytecode(&code);
