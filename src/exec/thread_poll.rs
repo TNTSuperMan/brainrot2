@@ -28,7 +28,7 @@ pub struct BytecodeComputePoller {
     is_finished: Arc<AtomicBool>,
 }
 impl BytecodeComputePoller {
-    pub fn init(ir_arc: Arc<Vec<IR>>) -> Self {
+    pub fn init(ir_arc: Arc<[IR]>) -> Self {
         let is_finished = Arc::new(AtomicBool::new(false));
 
         let finished_clone = is_finished.clone();
@@ -37,6 +37,7 @@ impl BytecodeComputePoller {
             timeline!("building cfg");
 
             let mut cfg = CFG::new(&ir_arc);
+            drop(ir_arc);
             timeline!("cfg builded, optimizing");
 
             cfg.optimize_heavy();

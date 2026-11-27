@@ -41,7 +41,7 @@ pub fn exec<const FLUSH: bool>(code: &str) -> Result<(), BrainrotError> {
     let (ir, mul_offset) = IR::parse(code)?;
     timeline!("ir parsed");
 
-    let ir_arc = Arc::new(ir);
+    let ir_arc: Arc<[IR]> = Arc::from(ir);
 
     let mut poller = BytecodeComputePoller::init(ir_arc.clone());
 
