@@ -1,12 +1,4 @@
-use std::{
-    collections::HashMap,
-    num::TryFromIntError,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
-    thread,
-};
+use std::{collections::HashMap, num::TryFromIntError, sync::Arc, thread};
 
 use crate::{
     bytecode::{build::build_bytecode, bytecode::Bytecode},
@@ -25,14 +17,9 @@ pub enum PollState {
 
 pub struct BytecodeComputePoller {
     state: PollState,
-    is_finished: Arc<AtomicBool>,
 }
 impl BytecodeComputePoller {
     pub fn init(ir_arc: Arc<[IR]>) -> Self {
-        let is_finished = Arc::new(AtomicBool::new(false));
-
-        let finished_clone = is_finished.clone();
-
         let join_handle = thread::spawn(move || {
             timeline!("building cfg");
 
@@ -49,47 +36,57 @@ impl BytecodeComputePoller {
             let bytecode_result = build_bytecode(&cfg, &offset_ranges);
             timeline!("bytecode builded");
 
-            finished_clone.store(true, Ordering::Release);
-
             bytecode_result
         });
 
         Self {
             state: PollState::BeforeJoin(join_handle),
-            is_finished,
         }
     }
     pub fn poll(&mut self, pc: usize) -> Option<(Vec<Bytecode>, usize, usize)> {
-        if self.is_finished.load(Ordering::Acquire) {
-            if let PollState::Joined(res) = &mut self.state {
-                if let Some(to) = res.1.get(&pc).copied() {
-                    Some((std::mem::take(&mut res.0), to, pc))
-                } else {
-                    None
-                }
-            } else {
-                let PollState::BeforeJoin(handle) =
-                    std::mem::replace(&mut self.state, PollState::Errored)
-                else {
-                    unreachable!();
-                };
-                match handle.join() {
-                    Ok(Ok(res)) => {
-                        if let Some(to) = res.1.get(&pc).copied() {
-                            Some((res.0, to, pc))
-                        } else {
-                            self.state = PollState::Joined(res);
+        fn try_osr(jumptable: &HashMap<usize, usize>, pc: usize) -> Option<usize> {
+            jumptable.get(&pc).copied()
+        }
+        match &mut self.state {
+            PollState::BeforeJoin(handle) => {
+                if handle.is_finished() {
+                    let PollState::BeforeJoin(handle) =
+                        std::mem::replace(&mut self.state, PollState::Errored)
+                    else {
+                        unreachable!();
+                    };
+                    match handle.join() {
+                        Ok(Ok((bytecodes, jumptable))) => match try_osr(&jumptable, pc) {
+                            Some(to) => Some((bytecodes, to, pc)),
+                            None => {
+                                self.state = PollState::Joined((bytecodes, jumptable));
+                                None
+                            }
+                        },
+                        Ok(Err(err)) => {
+                            eprintln!("failed to build bytecode: {err:?}");
+                            None
+                        }
+                        Err(err) => {
+                            eprintln!("bytecode build thread panicked.");
+                            if let Some(msg) = err.downcast_ref::<&str>() {
+                                eprintln!("{msg}")
+                            } else if let Some(msg) = err.downcast_ref::<String>() {
+                                eprintln!("{msg}")
+                            } else {
+                                eprintln!("[unknown panic payload, {:?}]", err.type_id())
+                            }
                             None
                         }
                     }
-                    _ => {
-                        self.is_finished.store(false, Ordering::Release);
-                        None
-                    }
+                } else {
+                    None
                 }
             }
-        } else {
-            None
+            PollState::Joined((bytecodes, jumptable)) => {
+                try_osr(jumptable, pc).map(|to| (std::mem::take(bytecodes), to, pc))
+            }
+            PollState::Errored => None,
         }
     }
 }
