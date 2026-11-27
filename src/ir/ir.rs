@@ -20,7 +20,6 @@ pub enum IROp {
     In,
     Out,
     JumpZero(u32),
-    JumpNotZero(u32),
-    JumpNotZeroWithOffset(i16, u32),
-    FindZero(i16),
+    JumpNotZero(Option<std::num::NonZeroI16>, u32),
+    FindZero(std::num::NonZeroI16),
 }

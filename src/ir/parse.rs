@@ -74,32 +74,18 @@ impl IR {
                     let end_ptr = pointer;
                     let children = &insts[(start_at + 1)..];
 
-                    if start_ptr != end_ptr {
+                    let offset = std::num::NonZeroI16::new(end_ptr - start_ptr);
+
+                    if let Some(offset) = offset {
                         pointer = start_ptr;
                         if children.is_empty() {
                             insts.truncate(start_at);
                             insts.push(IR {
                                 pointer,
-                                opcode: IROp::FindZero(end_ptr - start_ptr),
+                                opcode: IROp::FindZero(offset),
                                 loc,
                             });
-                        } else {
-                            insts.push(IR {
-                                pointer,
-                                opcode: IROp::JumpNotZeroWithOffset(
-                                    end_ptr - start_ptr,
-                                    (start_at + 1)
-                                        .try_into()
-                                        .map_err(|e| BrainrotError::TryFromIntError(e))?,
-                                ),
-                                loc,
-                            });
-                            insts[start_at].opcode = IROp::JumpZero(
-                                insts
-                                    .len()
-                                    .try_into()
-                                    .map_err(|e| BrainrotError::TryFromIntError(e))?,
-                            );
+                            continue;
                         }
                     } else {
                         if children.len() == 0 {
@@ -174,23 +160,24 @@ impl IR {
                                 }
                             }
                         }
+                    }
 
-                        insts.push(IR {
-                            pointer,
-                            opcode: IROp::JumpNotZero(
-                                (start_at + 1)
-                                    .try_into()
-                                    .map_err(|e| BrainrotError::TryFromIntError(e))?,
-                            ),
-                            loc,
-                        });
-                        insts[start_at].opcode = IROp::JumpZero(
-                            insts
-                                .len()
+                    insts.push(IR {
+                        pointer,
+                        opcode: IROp::JumpNotZero(
+                            offset,
+                            (start_at + 1)
                                 .try_into()
                                 .map_err(|e| BrainrotError::TryFromIntError(e))?,
-                        );
-                    }
+                        ),
+                        loc,
+                    });
+                    insts[start_at].opcode = IROp::JumpZero(
+                        insts
+                            .len()
+                            .try_into()
+                            .map_err(|e| BrainrotError::TryFromIntError(e))?,
+                    );
                 }
                 _ => {}
             }

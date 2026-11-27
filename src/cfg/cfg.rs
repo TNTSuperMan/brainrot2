@@ -30,7 +30,7 @@ pub struct CFGBlock {
     pub predecessor: Vec<usize>,
     pub edge: CFGEdge,
     pub insts: Vec<CFGOp>,
-    pub offset: Option<i16>,
+    pub offset: Option<std::num::NonZeroI16>,
     pub alive: bool,
 }
 impl Debug for CFGBlock {
@@ -66,7 +66,7 @@ pub enum CFGEdge {
     },
     FindZeroAndJump {
         pointer: i16,
-        delta: i16,
+        delta: std::num::NonZeroI16,
         jumpto: usize,
     },
     End,

@@ -18,10 +18,7 @@ pub fn ir_to_cfgir(ir: &IR) -> Option<CFGOp> {
         ),
         IROp::In => CFGOp::Assign(ir.pointer, CFGExpr::In),
         IROp::Out => CFGOp::Out(CFGValue::Load(ir.pointer)),
-        IROp::JumpZero(..)
-        | IROp::JumpNotZero(..)
-        | IROp::JumpNotZeroWithOffset(..)
-        | IROp::FindZero(..) => {
+        IROp::JumpZero(..) | IROp::JumpNotZero(..) | IROp::FindZero(..) => {
             return None;
         }
     })
@@ -105,7 +102,7 @@ impl CFG {
                     }
                     node_insts = vec![];
                 }
-                IROp::JumpNotZero(addr) => {
+                IROp::JumpNotZero(offset, addr) => {
                     nodes.push(CFGBlock {
                         insts: node_insts,
                         edge: CFGEdge::BranchWithIRAt {
@@ -115,27 +112,7 @@ impl CFG {
                             ir_at: i,
                         },
                         predecessor: vec![],
-                        offset: None,
-                        alive: true,
-                    });
-                    if (addr as usize) < i {
-                        split_node(&mut nodes, addr as usize);
-                    } else {
-                        points.insert(addr as usize);
-                    }
-                    node_insts = vec![];
-                }
-                IROp::JumpNotZeroWithOffset(offset, addr) => {
-                    nodes.push(CFGBlock {
-                        insts: node_insts,
-                        edge: CFGEdge::BranchWithIRAt {
-                            pointer: ir.pointer,
-                            zero: i + 1,
-                            nonzero: addr as usize,
-                            ir_at: i,
-                        },
-                        predecessor: vec![],
-                        offset: Some(offset),
+                        offset,
                         alive: true,
                     });
                     if (addr as usize) < i {

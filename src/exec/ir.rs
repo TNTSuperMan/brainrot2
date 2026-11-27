@@ -66,16 +66,9 @@ pub fn exec_ir_with_poll<const FLUSH: bool, Q, F: FnMut(usize) -> Option<Q>>(
                     continue;
                 }
             }
-            IROp::JumpNotZero(addr) => {
+            IROp::JumpNotZero(step, addr) => {
                 try_osr!();
-                if tape.get(*pointer)? != 0 {
-                    pc = *addr as usize;
-                    continue;
-                }
-            }
-            IROp::JumpNotZeroWithOffset(step, addr) => {
-                try_osr!();
-                tape.offset(*step);
+                tape.offset(step.map_or(0, |step| step.get()));
                 if tape.get(*pointer)? != 0 {
                     pc = *addr as usize;
                     continue;
@@ -85,7 +78,7 @@ pub fn exec_ir_with_poll<const FLUSH: bool, Q, F: FnMut(usize) -> Option<Q>>(
                 if tape.get(*pointer)? == 0 {
                     break;
                 }
-                tape.offset(*delta);
+                tape.offset(delta.get());
             },
         }
         pc += 1;

@@ -21,7 +21,11 @@ impl CFG {
                 zero,
                 nonzero,
                 ir_at: _,
-            } => (pointer + self.0[block_i].offset.unwrap_or(0), zero, nonzero),
+            } => (
+                pointer + self.0[block_i].offset.map_or(0, |step| step.get()),
+                zero,
+                nonzero,
+            ),
             CFGEdge::FindZeroAndJump { .. } => return,
             CFGEdge::End => return,
         };

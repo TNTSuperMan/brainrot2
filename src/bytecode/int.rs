@@ -123,10 +123,10 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
                 }
             }
             Bytecode::Offset(o1) => {
-                mem.offset += *o1 as isize;
+                mem.offset += o1.get() as isize;
             }
             Bytecode::OffsetWithRangeCheck(o1, range) => {
-                mem.offset += *o1 as isize;
+                mem.offset += o1.get() as isize;
                 if opt && !range.contains(mem.offset as i32) {
                     timeline!("deopt {pc}");
                     opt = false;
@@ -146,7 +146,7 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
             }
             Bytecode::FindZero(ptr, delta) => {
                 while mem[ptr] != 0 {
-                    mem.offset += *delta as isize;
+                    mem.offset += delta.get() as isize;
                 }
             }
             Bytecode::End => {

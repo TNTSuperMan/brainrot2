@@ -121,18 +121,18 @@ pub unsafe fn run_opt<const FLUSH: bool>(
                 }
             }
             Bytecode::Offset(o1) => {
-                tape.offset(*o1);
+                tape.offset(o1.get());
             }
             Bytecode::OffsetWithRangeCheck(o1, range) => {
-                rangecheck!(tape.get_offset() + *o1 as i32, range);
-                tape.offset(*o1);
+                rangecheck!(tape.get_offset() + o1.get() as i32, range);
+                tape.offset(o1.get());
             }
             Bytecode::RangeCheck(range) => {
                 rangecheck!(tape.get_offset(), range);
             }
             Bytecode::FindZero(ptr, delta) => {
                 while tape.get_safe(*ptr)? != 0 {
-                    tape.offset(*delta);
+                    tape.offset(delta.get());
                 }
             }
             Bytecode::End => {

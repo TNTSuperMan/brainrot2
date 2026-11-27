@@ -25,10 +25,10 @@ pub enum Bytecode {
     Jump(i32),
     JumpIfZero(i16, i32),
     JumpIfNotZero(i16, i32),
-    Offset(i16),
-    OffsetWithRangeCheck(i16, OffsetRange),
+    Offset(std::num::NonZeroI16),
+    OffsetWithRangeCheck(std::num::NonZeroI16, OffsetRange),
     RangeCheck(OffsetRange),
-    FindZero(i16, i16),
+    FindZero(i16, std::num::NonZeroI16),
     End,
 
     SetCSetC(i16, u8, i16, u8),
