@@ -11,46 +11,40 @@ impl CFG {
         }
 
         'root_loop: for i in 1..block.insts.len() {
-            match block.insts[i] {
-                CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(ptr))) => {
-                    let assign_i = i
-                        - 1
-                        - match block.insts[..i]
-                            .iter()
-                            .rev()
-                            .position(|inst| inst.writes() == Some(ptr))
-                        {
-                            Some(i) => i,
-                            None => continue,
-                        };
-                    let assign_reads = block.insts[assign_i].reads();
-                    for inst in &block.insts[assign_i..i] {
-                        if let Some(w) = inst.writes() {
-                            if assign_reads.contains(&w) {
-                                continue 'root_loop;
-                            }
-                        }
-                    }
-                    let expr = if let CFGOp::Assign(_, expr) = &block.insts[assign_i] {
-                        expr
-                    } else {
-                        unreachable!();
-                    };
-                    if let CFGExpr::Value(CFGValue::Load(ptr)) = expr {
-                        block.insts[i] =
-                            CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(*ptr)));
-                        continue;
-                    }
-                    if let Some(next) = block.insts[(i + 1)..]
+            if let CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(ptr))) = block.insts[i] {
+                let assign_i = i
+                    - 1
+                    - match block.insts[..i]
                         .iter()
-                        .find(|inst| inst.writes() == Some(ptr))
+                        .rev()
+                        .position(|inst| inst.writes() == Some(ptr))
                     {
-                        if !next.reads().contains(&pointer) && !next.reads().contains(&ptr) {
-                            block.insts[i] = CFGOp::Assign(pointer, expr.clone());
+                        Some(i) => i,
+                        None => continue,
+                    };
+                let assign_reads = block.insts[assign_i].reads();
+                for inst in &block.insts[assign_i..i] {
+                    if let Some(w) = inst.writes()
+                        && assign_reads.contains(&w) {
+                            continue 'root_loop;
                         }
-                    }
                 }
-                _ => {}
+                let expr = if let CFGOp::Assign(_, expr) = &block.insts[assign_i] {
+                    expr
+                } else {
+                    unreachable!();
+                };
+                if let CFGExpr::Value(CFGValue::Load(ptr)) = expr {
+                    block.insts[i] =
+                        CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(*ptr)));
+                    continue;
+                }
+                if let Some(next) = block.insts[(i + 1)..]
+                    .iter()
+                    .find(|inst| inst.writes() == Some(ptr))
+                    && !next.reads().contains(&pointer) && !next.reads().contains(&ptr) {
+                        block.insts[i] = CFGOp::Assign(pointer, expr.clone());
+                    }
             }
         }
     }

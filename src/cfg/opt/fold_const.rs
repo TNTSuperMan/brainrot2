@@ -25,11 +25,10 @@ impl CFG {
         self.get_cellstate(block_i, pointer)
     }
     fn internal_simply_fold_const(&self, block_i: usize, inst_i: usize, val: &mut CFGValue) {
-        if let CFGValue::Load(ptr) = *val {
-            if let CellState::Const(c) = self.internal_get_cellstate_inblock(block_i, inst_i, ptr) {
+        if let CFGValue::Load(ptr) = *val
+            && let CellState::Const(c) = self.internal_get_cellstate_inblock(block_i, inst_i, ptr) {
                 *val = CFGValue::Const(c);
             }
-        }
     }
     fn internal_fold_const(&mut self, block_i: usize) {
         if !self.0[block_i].alive {

@@ -6,7 +6,7 @@ impl Debug for CFG {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "CFG len: {} [", self.0.len())?;
         for (i, node) in self.0.iter().enumerate() {
-            write!(f, "n{i}: {node:?}\n")?;
+            writeln!(f, "n{i}: {node:?}")?;
         }
         write!(f, "]")
     }
@@ -36,12 +36,12 @@ pub struct CFGBlock {
 impl Debug for CFGBlock {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if self.alive {
-            write!(f, "CFGBlock pred: {:?} {{\n", self.predecessor)?;
+            writeln!(f, "CFGBlock pred: {:?} {{", self.predecessor)?;
             for inst in &self.insts {
-                write!(f, "    {inst:?}\n")?;
+                writeln!(f, "    {inst:?}")?;
             }
             if let Some(offset) = self.offset {
-                write!(f, "    offset {offset}\n")?;
+                writeln!(f, "    offset {offset}")?;
             }
             write!(f, "    {:?}\n}}", self.edge)
         } else {

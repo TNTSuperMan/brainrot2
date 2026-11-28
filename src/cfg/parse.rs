@@ -70,7 +70,7 @@ impl CFG {
         for (i, ir) in insts.iter().enumerate() {
             if points.contains(&i) {
                 points.remove(&i);
-                if node_insts.len() != 0 {
+                if !node_insts.is_empty() {
                     nodes.push(CFGBlock {
                         insts: node_insts,
                         edge: CFGEdge::Jump(usize::MAX),
@@ -142,7 +142,7 @@ impl CFG {
         let last_i = insts.len();
         if points.contains(&last_i) {
             points.remove(&last_i);
-            if node_insts.len() != 0 {
+            if !node_insts.is_empty() {
                 nodes.push(CFGBlock {
                     insts: node_insts,
                     edge: CFGEdge::Jump(usize::MAX),

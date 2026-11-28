@@ -44,13 +44,11 @@ impl IR {
                         opcode: IROp::Add(v) | IROp::Set(v),
                         loc,
                     }) = insts.last_mut()
-                    {
-                        if *last_ptr == pointer && !split {
+                        && *last_ptr == pointer && !split {
                             *v = v.wrapping_add(dir);
                             loc.end = i + 1;
                             continue;
                         }
-                    }
                     insts.push(IR {
                         pointer,
                         opcode: IROp::Add(dir),
@@ -88,7 +86,7 @@ impl IR {
                             continue;
                         }
                     } else {
-                        if children.len() == 0 {
+                        if children.is_empty() {
                             insts.pop();
                             continue;
                         }
@@ -119,8 +117,7 @@ impl IR {
                             })
                             .collect::<Option<Vec<(SimpleOp, i16, u8, Range<usize>)>>>()
                             .as_mut()
-                        {
-                            if let Some(p) = muls.iter().position(|op| {
+                            && let Some(p) = muls.iter().position(|op| {
                                 op.0 == SimpleOp::Add && op.1 == pointer && op.2 == 255
                             }) {
                                 muls.remove(p);
@@ -147,7 +144,7 @@ impl IR {
                                             insts
                                                 .len()
                                                 .try_into()
-                                                .map_err(|e| BrainrotError::TryFromIntError(e))?,
+                                                .map_err(BrainrotError::TryFromIntError)?,
                                         );
                                         split = true;
                                     } else {
@@ -159,7 +156,6 @@ impl IR {
                                     continue;
                                 }
                             }
-                        }
                     }
 
                     insts.push(IR {
@@ -168,7 +164,7 @@ impl IR {
                             offset,
                             (start_at + 1)
                                 .try_into()
-                                .map_err(|e| BrainrotError::TryFromIntError(e))?,
+                                .map_err(BrainrotError::TryFromIntError)?,
                         ),
                         loc,
                     });
@@ -176,14 +172,14 @@ impl IR {
                         insts
                             .len()
                             .try_into()
-                            .map_err(|e| BrainrotError::TryFromIntError(e))?,
+                            .map_err(BrainrotError::TryFromIntError)?,
                     );
                 }
                 _ => {}
             }
         }
 
-        if loop_stack.len() != 0 {
+        if !loop_stack.is_empty() {
             return Err(BrainrotError::SyntaxError(
                 SyntaxError::UnmatchedOpeningBracket,
             ));

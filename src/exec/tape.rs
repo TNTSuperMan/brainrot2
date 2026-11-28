@@ -96,26 +96,24 @@ impl<'a> UnsafeTape<'a> {
     }
     pub unsafe fn get(&self, index: i16) -> u8 {
         let ptr = unsafe { self.curr.offset(index as isize) };
-        if cfg!(feature = "debug") {
-            if !TAPE_RANGE.contains(&self.ptr(ptr)) {
+        if cfg!(feature = "debug")
+            && !TAPE_RANGE.contains(&self.ptr(ptr)) {
                 panic!(
                     "[UNSAFE!!]: OUT OF RANGE AT UNSAFE CODE, ptr: {}",
                     self.ptr(ptr)
                 );
             }
-        }
         unsafe { *ptr }
     }
     pub unsafe fn get_mut(&mut self, index: i16) -> &mut u8 {
         let ptr = unsafe { self.curr.offset(index as isize) };
-        if cfg!(feature = "debug") {
-            if !TAPE_RANGE.contains(&self.ptr(ptr)) {
+        if cfg!(feature = "debug")
+            && !TAPE_RANGE.contains(&self.ptr(ptr)) {
                 panic!(
                     "[UNSAFE!!]: OUT OF RANGE AT UNSAFE CODE, ptr: {}",
                     self.ptr(ptr)
                 );
             }
-        }
         unsafe { &mut *ptr }
     }
     pub fn get_offset(&self) -> i32 {

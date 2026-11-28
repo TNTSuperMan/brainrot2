@@ -17,11 +17,11 @@ pub fn cfg_to_dot(cfg: &CFG) -> String {
         }
         dot.push_str(&format!("{:?}\\l\"\n", node.edge));
         if node.offset.is_some() || matches!(node.edge, CFGEdge::FindZeroAndJump { .. }) {
-            dot.push_str(&format!("        shape=octagon\n"));
-        } else if node.insts.len() != 0 || node.offset.is_some() {
-            dot.push_str(&format!("        shape=box\n"));
+            dot.push_str("        shape=octagon\n");
+        } else if !node.insts.is_empty() || node.offset.is_some() {
+            dot.push_str("        shape=box\n");
         }
-        dot.push_str(&format!("    ]\n"));
+        dot.push_str("    ]\n");
     }
 
     for (i, node) in cfg.0.iter().enumerate() {

@@ -23,7 +23,7 @@ fn gen_bytecode(
     HashMap<usize, OffsetRange>,
     u8,
 ) {
-    let (ir, mul_offset) = IR::parse(&code).unwrap();
+    let (ir, mul_offset) = IR::parse(code).unwrap();
     let mut cfg = CFG::new(&ir);
     cfg.optimize_heavy();
     let offset_ranges = cfg.compute_offset_ranges();
@@ -42,7 +42,7 @@ fn main() -> ExitCode {
             std::io::stdin().read_to_string(&mut str).unwrap();
             str
         } else {
-            fs::read_to_string(&file).unwrap()
+            fs::read_to_string(file).unwrap()
         };
         match kind.as_str() {
             "dump_ir" => {
