@@ -72,7 +72,7 @@ impl<'a> UnsafeTape<'a> {
         let ptr = tape.tape.as_mut_ptr();
         UnsafeTape {
             root: ptr,
-            curr: ptr.wrapping_add(tape.offset as isize as usize),
+            curr: unsafe { ptr.offset(tape.offset as isize) },
             _marker: PhantomData,
             inner_offset: &mut tape.offset,
         }
