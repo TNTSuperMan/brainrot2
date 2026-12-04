@@ -31,24 +31,23 @@ impl Tape {
         }
     }
     pub fn get(&self, index: i16) -> Result<u8, OutOfRangeError> {
-        match self.tape.get((index as i32 + self.offset) as usize) {
-            Some(cell) => Ok(*cell),
-            None => Err(OutOfRangeError {
+        self.tape
+            .get((index as i32 + self.offset) as usize)
+            .copied()
+            .ok_or_else(|| OutOfRangeError {
                 index,
                 offset: self.offset,
                 kind: String::from("reading"),
-            }),
-        }
+            })
     }
     pub fn get_mut(&mut self, index: i16) -> Result<&mut u8, OutOfRangeError> {
-        match self.tape.get_mut((index as i32 + self.offset) as usize) {
-            Some(cell) => Ok(cell),
-            None => Err(OutOfRangeError {
+        self.tape
+            .get_mut((index as i32 + self.offset) as usize)
+            .ok_or_else(|| OutOfRangeError {
                 index,
                 offset: self.offset,
                 kind: String::from("writing"),
-            }),
-        }
+            })
     }
     pub fn get_offset(&self) -> i32 {
         self.offset
