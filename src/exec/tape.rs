@@ -93,7 +93,9 @@ impl<'a> UnsafeTape<'a> {
             })
         }
     }
-    pub unsafe fn get(&self, index: i16) -> u8 {
+    /// この関数は共有参照から可変ポインタを生成します
+    /// 可変操作が可能であるかは呼び出し元が判定してください
+    pub fn get_ptr(&self, index: i16) -> *mut u8 {
         let ptr = unsafe { self.curr.offset(index as isize) };
         if cfg!(feature = "debug") && !TAPE_RANGE.contains(&self.ptr(ptr)) {
             panic!(
@@ -101,17 +103,7 @@ impl<'a> UnsafeTape<'a> {
                 self.ptr(ptr)
             );
         }
-        unsafe { *ptr }
-    }
-    pub unsafe fn get_mut(&mut self, index: i16) -> &mut u8 {
-        let ptr = unsafe { self.curr.offset(index as isize) };
-        if cfg!(feature = "debug") && !TAPE_RANGE.contains(&self.ptr(ptr)) {
-            panic!(
-                "[UNSAFE!!]: OUT OF RANGE AT UNSAFE CODE, ptr: {}",
-                self.ptr(ptr)
-            );
-        }
-        unsafe { &mut *ptr }
+        ptr
     }
     pub fn get_offset(&self) -> i32 {
         unsafe { self.curr.offset_from(self.root) as i32 }
@@ -120,7 +112,18 @@ impl<'a> UnsafeTape<'a> {
         self.curr = unsafe { self.curr.offset(size as isize) };
     }
 }
-
+impl<'a> core::ops::Index<i16> for UnsafeTape<'a> {
+    type Output = u8;
+    fn index(&self, index: i16) -> &u8 {
+        unsafe { self.get_ptr(index).as_ref_unchecked() }
+    }
+}
+impl<'a> core::ops::IndexMut<i16> for UnsafeTape<'a> {
+    fn index_mut(&mut self, index: i16) -> &mut u8 {
+        // 可変参照を持っている状態で&mutに変換しており、エイリアシング違反はありません
+        unsafe { self.get_ptr(index).as_mut_unchecked() }
+    }
+}
 impl<'a> Drop for UnsafeTape<'a> {
     fn drop(&mut self) {
         *self.inner_offset = self.get_offset();
