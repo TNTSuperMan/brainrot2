@@ -29,63 +29,61 @@ pub unsafe fn run_opt<const FLUSH: bool>(
     loop {
         match program.get_op() {
             Bytecode::SetC(p1, value) => {
-                *tape.get_mut(*p1) = *value;
+                *tape.get_mut(p1) = value;
             }
             Bytecode::SetL(p1, p2) => {
-                let v = tape.get(*p2);
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2);
+                *tape.get_mut(p1) = v;
             }
             Bytecode::Add(ptr, val) => {
-                let v = tape.get(*ptr).wrapping_add(*val);
-                *tape.get_mut(*ptr) = v;
+                let v = tape.get(ptr).wrapping_add(val);
+                *tape.get_mut(ptr) = v;
             }
             Bytecode::AddC(p1, p2, value) => {
-                let v = tape.get(*p2).wrapping_add(*value);
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_add(value);
+                *tape.get_mut(p1) = v;
             }
             Bytecode::AddL(p1, p2, p3) => {
-                let v = tape.get(*p2).wrapping_add(tape.get(*p3));
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_add(tape.get(p3));
+                *tape.get_mut(p1) = v;
             }
             Bytecode::AddLA(p1, p2) => {
-                let v = tape.get(*p1).wrapping_add(tape.get(*p2));
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p1).wrapping_add(tape.get(p2));
+                *tape.get_mut(p1) = v;
             }
             Bytecode::SubLC(p1, p2, value) => {
-                let v = tape.get(*p2).wrapping_sub(*value);
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_sub(value);
+                *tape.get_mut(p1) = v;
             }
             Bytecode::SubCL(p1, value, p3) => {
-                let v = value.wrapping_sub(tape.get(*p3));
-                *tape.get_mut(*p1) = v;
+                let v = value.wrapping_sub(tape.get(p3));
+                *tape.get_mut(p1) = v;
             }
             Bytecode::SubLL(p1, p2, p3) => {
-                let v = tape.get(*p2).wrapping_sub(tape.get(*p3));
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_sub(tape.get(p3));
+                *tape.get_mut(p1) = v;
             }
             Bytecode::MulC(p1, p2, value) => {
-                let v = tape.get(*p2).wrapping_mul(*value);
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_mul(value);
+                *tape.get_mut(p1) = v;
             }
             Bytecode::MulL(p1, p2, p3) => {
-                let v = tape.get(*p2).wrapping_mul(tape.get(*p3));
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_mul(tape.get(p3));
+                *tape.get_mut(p1) = v;
             }
 
             Bytecode::MulAddC(p1, value, p3, factor) => {
-                let v = value.wrapping_add(tape.get(*p3).wrapping_mul(*factor));
-                *tape.get_mut(*p1) = v;
+                let v = value.wrapping_add(tape.get(p3).wrapping_mul(factor));
+                *tape.get_mut(p1) = v;
             }
             Bytecode::MulAddL(p1, p2, p3, factor) => {
-                let v = tape
-                    .get(*p2)
-                    .wrapping_add(tape.get(*p3).wrapping_mul(*factor));
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p2).wrapping_add(tape.get(p3).wrapping_mul(factor));
+                *tape.get_mut(p1) = v;
             }
 
             Bytecode::In(p1) => {
                 let mut buf = [0u8; 1];
-                *tape.get_mut(*p1) = if stdin.read_exact(&mut buf).is_ok() {
+                *tape.get_mut(p1) = if stdin.read_exact(&mut buf).is_ok() {
                     buf[0]
                 } else {
                     0
@@ -93,30 +91,30 @@ pub unsafe fn run_opt<const FLUSH: bool>(
             }
 
             Bytecode::Out(p1) => {
-                let _ = stdout.write(&[tape.get(*p1)]);
+                let _ = stdout.write(&[tape.get(p1)]);
                 if FLUSH {
                     let _ = stdout.flush();
                 }
             }
             Bytecode::OutConst(v1) => {
-                let _ = stdout.write(&[*v1]);
+                let _ = stdout.write(&[v1]);
                 if FLUSH {
                     let _ = stdout.flush();
                 }
             }
             Bytecode::Jump(a1) => {
-                program.jump_relative(*a1);
+                program.jump_relative(a1);
                 continue;
             }
             Bytecode::JumpIfZero(p1, a2) => {
-                if tape.get(*p1) == 0 {
-                    program.jump_relative(*a2);
+                if tape.get(p1) == 0 {
+                    program.jump_relative(a2);
                     continue;
                 }
             }
             Bytecode::JumpIfNotZero(p1, a2) => {
-                if tape.get(*p1) != 0 {
-                    program.jump_relative(*a2);
+                if tape.get(p1) != 0 {
+                    program.jump_relative(a2);
                     continue;
                 }
             }
@@ -131,7 +129,7 @@ pub unsafe fn run_opt<const FLUSH: bool>(
                 rangecheck!(tape.get_offset(), range);
             }
             Bytecode::FindZero(ptr, delta) => {
-                while tape.get_safe(*ptr)? != 0 {
+                while tape.get_safe(ptr)? != 0 {
                     tape.offset(delta.get());
                 }
             }
@@ -140,21 +138,21 @@ pub unsafe fn run_opt<const FLUSH: bool>(
             }
 
             Bytecode::SetCSetC(p1, c1, p2, c2) => {
-                *tape.get_mut(*p1) = *c1;
-                *tape.get_mut(*p2) = *c2;
+                *tape.get_mut(p1) = c1;
+                *tape.get_mut(p2) = c2;
             }
             Bytecode::AddAdd(p1, c1, p2, c2) => {
-                let v = tape.get(*p1).wrapping_add(*c1);
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p1).wrapping_add(c1);
+                *tape.get_mut(p1) = v;
 
-                let v = tape.get(*p2).wrapping_add(*c2);
-                *tape.get_mut(*p2) = v;
+                let v = tape.get(p2).wrapping_add(c2);
+                *tape.get_mut(p2) = v;
             }
             Bytecode::AddSetC(p1, c1, p2, c2) => {
-                let v = tape.get(*p1).wrapping_add(*c1);
-                *tape.get_mut(*p1) = v;
+                let v = tape.get(p1).wrapping_add(c1);
+                *tape.get_mut(p1) = v;
 
-                *tape.get_mut(*p2) = *c2;
+                *tape.get_mut(p2) = c2;
             }
             Bytecode::MulAddMulAdd {
                 src,
@@ -163,16 +161,16 @@ pub unsafe fn run_opt<const FLUSH: bool>(
                 val1,
                 val2,
             } => {
-                let v = tape.get(*src);
-                let v1 = tape.get(*dst1).wrapping_add(v.wrapping_mul(*val1));
-                *tape.get_mut(*dst1) = v1;
+                let v = tape.get(src);
+                let v1 = tape.get(dst1).wrapping_add(v.wrapping_mul(val1));
+                *tape.get_mut(dst1) = v1;
 
-                let dst2 = src.wrapping_add(*dst2_rel as i16);
-                let v2 = tape.get(dst2).wrapping_add(v.wrapping_mul(*val2));
+                let dst2 = src.wrapping_add(dst2_rel as i16);
+                let v2 = tape.get(dst2).wrapping_add(v.wrapping_mul(val2));
                 *tape.get_mut(dst2) = v2;
             }
             Bytecode::OutOut(p1, p2) => {
-                let _ = stdout.write(&[tape.get(*p1), tape.get(*p2)]);
+                let _ = stdout.write(&[tape.get(p1), tape.get(p2)]);
                 if FLUSH {
                     let _ = stdout.flush();
                 }

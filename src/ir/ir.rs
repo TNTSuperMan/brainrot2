@@ -12,7 +12,7 @@ impl Debug for IR {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IROp {
     Add(u8),
     Set(u8),

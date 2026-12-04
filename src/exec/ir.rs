@@ -31,51 +31,53 @@ pub fn exec_ir_with_poll<const FLUSH: bool, Q, F: FnMut(usize) -> Option<Q>>(
             Some(ir) => ir,
             None => return Ok(None),
         };
+        let pointer = *pointer;
+        let opcode = *opcode;
 
         match opcode {
             IROp::Add(value) => {
-                let current = tape.get(*pointer)?;
-                *tape.get_mut(*pointer)? = current.wrapping_add(*value);
+                let current = tape.get(pointer)?;
+                *tape.get_mut(pointer)? = current.wrapping_add(value);
             }
             IROp::Set(value) => {
-                *tape.get_mut(*pointer)? = *value;
+                *tape.get_mut(pointer)? = value;
             }
             IROp::MulAdd(p2, val) => {
-                let current = tape.get(*pointer)?;
-                let p2_val = tape.get(*p2)?;
-                *tape.get_mut(*pointer)? = current.wrapping_add(p2_val.wrapping_mul(*val));
+                let current = tape.get(pointer)?;
+                let p2_val = tape.get(p2)?;
+                *tape.get_mut(pointer)? = current.wrapping_add(p2_val.wrapping_mul(val));
             }
             IROp::In => {
                 let mut buf = [0u8; 1];
-                *tape.get_mut(*pointer)? = if stdin.read_exact(&mut buf).is_ok() {
+                *tape.get_mut(pointer)? = if stdin.read_exact(&mut buf).is_ok() {
                     buf[0]
                 } else {
                     0
                 };
             }
             IROp::Out => {
-                let _ = stdout.write(&[tape.get(*pointer)?]);
+                let _ = stdout.write(&[tape.get(pointer)?]);
                 if FLUSH {
                     let _ = stdout.flush();
                 }
             }
             IROp::JumpZero(addr) => {
                 try_osr!();
-                if tape.get(*pointer)? == 0 {
-                    pc = *addr as usize;
+                if tape.get(pointer)? == 0 {
+                    pc = addr as usize;
                     continue;
                 }
             }
             IROp::JumpNotZero(step, addr) => {
                 try_osr!();
                 tape.offset(step.map_or(0, |step| step.get()));
-                if tape.get(*pointer)? != 0 {
-                    pc = *addr as usize;
+                if tape.get(pointer)? != 0 {
+                    pc = addr as usize;
                     continue;
                 }
             }
             IROp::FindZero(delta) => loop {
-                if tape.get(*pointer)? == 0 {
+                if tape.get(pointer)? == 0 {
                     break;
                 }
                 tape.offset(delta.get());

@@ -14,8 +14,8 @@ impl<'a> UnsafeProgram<'a> {
             _marker: PhantomData,
         }
     }
-    pub fn get_op(&self) -> &Bytecode {
-        unsafe { &*self.ptr }
+    pub fn get_op(&self) -> Bytecode {
+        unsafe { *self.ptr }
     }
     pub fn next(&mut self) {
         self.ptr = unsafe { self.ptr.add(1) };

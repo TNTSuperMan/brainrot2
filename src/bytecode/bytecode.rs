@@ -2,6 +2,7 @@ use std::fmt::Debug;
 
 use crate::cfg::range::OffsetRange;
 
+#[derive(Clone, Copy)]
 pub enum Bytecode {
     SetC(i16, u8),
     SetL(i16, i16),
