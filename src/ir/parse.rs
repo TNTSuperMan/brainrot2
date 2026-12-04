@@ -44,11 +44,13 @@ impl IR {
                         opcode: IROp::Add(v) | IROp::Set(v),
                         loc,
                     }) = insts.last_mut()
-                        && *last_ptr == pointer && !split {
-                            *v = v.wrapping_add(dir);
-                            loc.end = i + 1;
-                            continue;
-                        }
+                        && *last_ptr == pointer
+                        && !split
+                    {
+                        *v = v.wrapping_add(dir);
+                        loc.end = i + 1;
+                        continue;
+                    }
                     insts.push(IR {
                         pointer,
                         opcode: IROp::Add(dir),
@@ -119,43 +121,43 @@ impl IR {
                             .as_mut()
                             && let Some(p) = muls.iter().position(|op| {
                                 op.0 == SimpleOp::Add && op.1 == pointer && op.2 == 255
-                            }) {
-                                muls.remove(p);
-                                if muls.iter().all(|op| op.1 != pointer) {
-                                    insts.truncate(start_at + 1);
+                            })
+                        {
+                            muls.remove(p);
+                            if muls.iter().all(|op| op.1 != pointer) {
+                                insts.truncate(start_at + 1);
 
-                                    for (op, ptr, val, loc) in muls.iter() {
-                                        insts.push(IR {
-                                            pointer: *ptr,
-                                            opcode: match op {
-                                                SimpleOp::Add => IROp::MulAdd(pointer, *val),
-                                                SimpleOp::Set => IROp::Set(*val),
-                                            },
-                                            loc: loc.clone(),
-                                        });
-                                    }
+                                for (op, ptr, val, loc) in muls.iter() {
                                     insts.push(IR {
-                                        pointer,
-                                        opcode: IROp::Set(0),
+                                        pointer: *ptr,
+                                        opcode: match op {
+                                            SimpleOp::Add => IROp::MulAdd(pointer, *val),
+                                            SimpleOp::Set => IROp::Set(*val),
+                                        },
                                         loc: loc.clone(),
                                     });
-                                    if muls.iter().any(|(op, ..)| *op == SimpleOp::Set) {
-                                        insts[start_at].opcode = IROp::JumpZero(
-                                            insts
-                                                .len()
-                                                .try_into()
-                                                .map_err(BrainrotError::TryFromIntError)?,
-                                        );
-                                        split = true;
-                                    } else {
-                                        let offset =
-                                            muls.iter().fold(0, |m, f| max(m, pointer - f.1));
-                                        mul_offset = max(mul_offset, offset as u8);
-                                        insts.remove(start_at);
-                                    }
-                                    continue;
                                 }
+                                insts.push(IR {
+                                    pointer,
+                                    opcode: IROp::Set(0),
+                                    loc: loc.clone(),
+                                });
+                                if muls.iter().any(|(op, ..)| *op == SimpleOp::Set) {
+                                    insts[start_at].opcode = IROp::JumpZero(
+                                        insts
+                                            .len()
+                                            .try_into()
+                                            .map_err(BrainrotError::TryFromIntError)?,
+                                    );
+                                    split = true;
+                                } else {
+                                    let offset = muls.iter().fold(0, |m, f| max(m, pointer - f.1));
+                                    mul_offset = max(mul_offset, offset as u8);
+                                    insts.remove(start_at);
+                                }
+                                continue;
                             }
+                        }
                     }
 
                     insts.push(IR {

@@ -25,9 +25,10 @@ impl CFG {
                 let assign_reads = block.insts[assign_i].reads();
                 for inst in &block.insts[assign_i..i] {
                     if let Some(w) = inst.writes()
-                        && assign_reads.contains(&w) {
-                            continue 'root_loop;
-                        }
+                        && assign_reads.contains(&w)
+                    {
+                        continue 'root_loop;
+                    }
                 }
                 let expr = if let CFGOp::Assign(_, expr) = &block.insts[assign_i] {
                     expr
@@ -35,16 +36,17 @@ impl CFG {
                     unreachable!();
                 };
                 if let CFGExpr::Value(CFGValue::Load(ptr)) = expr {
-                    block.insts[i] =
-                        CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(*ptr)));
+                    block.insts[i] = CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(*ptr)));
                     continue;
                 }
                 if let Some(next) = block.insts[(i + 1)..]
                     .iter()
                     .find(|inst| inst.writes() == Some(ptr))
-                    && !next.reads().contains(&pointer) && !next.reads().contains(&ptr) {
-                        block.insts[i] = CFGOp::Assign(pointer, expr.clone());
-                    }
+                    && !next.reads().contains(&pointer)
+                    && !next.reads().contains(&ptr)
+                {
+                    block.insts[i] = CFGOp::Assign(pointer, expr.clone());
+                }
             }
         }
     }
