@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-#[derive(Clone)]
+#[derive(Clone, Hash)]
 pub struct CFG(pub Vec<CFGBlock>);
 impl Debug for CFG {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -25,7 +25,7 @@ impl CFG {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Hash)]
 pub struct CFGBlock {
     pub predecessor: Vec<usize>,
     pub edge: CFGEdge,
@@ -50,7 +50,7 @@ impl Debug for CFGBlock {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Hash)]
 pub enum CFGEdge {
     Jump(usize),
     Branch {
@@ -116,7 +116,7 @@ impl CFGEdge {
     }
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub enum CFGOp {
     Out(CFGValue),
     Assign(i16, CFGExpr),
@@ -130,7 +130,7 @@ impl Debug for CFGOp {
     }
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub enum CFGExpr {
     Value(CFGValue),
     Add(CFGValue, CFGValue),
@@ -152,7 +152,7 @@ impl Debug for CFGExpr {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CFGValue {
     Load(i16),
     Const(u8),

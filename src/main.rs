@@ -131,6 +131,27 @@ fn main() -> ExitCode {
                 let ((bytecodes, _), _, mul_offset) = gen_bytecode(&code);
                 println!("{}", toc::bc_to_c(&bytecodes, mul_offset));
             }
+            "opt_test" => {
+                let (ir, _) = IR::parse(&code).unwrap();
+                let mut cfg = CFG::new(&ir);
+                let mut old_hash = 0;
+
+                for i in 0.. {
+                    let hash = {
+                        let mut hasher = std::hash::DefaultHasher::new();
+                        <CFG as std::hash::Hash>::hash(&cfg, &mut hasher);
+                        <std::hash::DefaultHasher as std::hash::Hasher>::finish(&hasher)
+                    };
+                    if old_hash == hash {
+                        break;
+                    }
+                    old_hash = hash;
+                    println!("{i}th {hash:016X} score: {}", cfg.insts_len());
+                    cfg.step();
+                    std::thread::sleep(std::time::Duration::from_secs(1));
+                }
+                println!("{cfg:?}");
+            }
             _ => {
                 eprintln!("unknown kind");
                 return ExitCode::FAILURE;
