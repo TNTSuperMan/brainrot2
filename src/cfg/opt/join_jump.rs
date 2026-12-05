@@ -20,7 +20,7 @@ impl CFG {
             self.update_edge(block_i, self.0[jump_to].edge.clone());
         }
     }
-    pub fn inline_flow(&mut self) {
+    pub fn join_jump(&mut self) {
         for i in 0..(self.0.len()) {
             self.internal_inline(i);
         }

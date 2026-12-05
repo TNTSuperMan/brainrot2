@@ -19,13 +19,13 @@ impl CFG {
         }
     }
     pub fn step(&mut self) {
-        self.inline_branch();
-        self.inline_deepbranch();
-        self.inline_flow();
+        self.inline_branch_condition();
+        self.join_double_branch();
+        self.join_jump();
         self.fold_jump();
         self.fold_ref();
         self.fold_const();
-        self.eliminate_dead_code();
+        self.eliminate_dead_block();
         self.eliminate_dead_instruction();
     }
 }

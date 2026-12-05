@@ -48,7 +48,7 @@ impl CFG {
 
         self.update_edge(block_i, branch);
     }
-    pub fn inline_deepbranch(&mut self) {
+    pub fn join_double_branch(&mut self) {
         for i in 0..self.0.len() {
             self.internal_inline_deepbrach(i);
         }

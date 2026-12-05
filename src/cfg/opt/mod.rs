@@ -1,10 +1,10 @@
 pub mod cellstate;
-pub mod dce;
+pub mod dead_block;
+pub mod dead_inst;
 pub mod fold_const;
 pub mod fold_jump;
 pub mod fold_ref;
-pub mod inline_branch;
-pub mod inline_deepbranch;
-pub mod inline_flow;
-pub mod inst_dce;
+pub mod inline_branch_condition;
+pub mod join_double_branch;
+pub mod join_jump;
 pub mod refs;

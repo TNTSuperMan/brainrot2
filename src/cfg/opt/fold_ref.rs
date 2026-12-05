@@ -6,9 +6,6 @@ impl CFG {
         if !block.alive {
             return;
         }
-        if block.insts.is_empty() {
-            return;
-        }
 
         'root_loop: for i in 1..block.insts.len() {
             if let CFGOp::Assign(pointer, CFGExpr::Value(CFGValue::Load(ptr))) = block.insts[i] {

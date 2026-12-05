@@ -52,7 +52,7 @@ impl CFG {
             _ => {}
         }
     }
-    pub fn inline_branch(&mut self) {
+    pub fn inline_branch_condition(&mut self) {
         for i in 0..self.0.len() {
             self.internal_inline_branch(i);
         }
