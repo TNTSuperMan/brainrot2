@@ -60,7 +60,7 @@ impl Tape {
 const TAPE_RANGE: Range<isize> = 0..65536;
 
 pub struct UnsafeTape<'a> {
-    root: *const u8,
+    root_addr: usize,
     curr: *mut u8,
     _marker: PhantomData<&'a mut [u8]>,
     inner_offset: &'a mut i32,
@@ -70,20 +70,20 @@ impl<'a> UnsafeTape<'a> {
     pub fn new(tape: &'a mut Tape) -> UnsafeTape<'a> {
         let ptr = tape.tape.as_mut_ptr();
         UnsafeTape {
-            root: ptr,
-            curr: unsafe { ptr.offset(tape.offset as isize) },
+            root_addr: ptr.addr(),
+            curr: ptr.wrapping_offset(tape.offset as isize),
             _marker: PhantomData,
             inner_offset: &mut tape.offset,
         }
     }
 
-    fn ptr(&self, ptr: *const u8) -> isize {
-        unsafe { ptr.offset_from(self.root) }
+    fn absolute_tapeidx(&self, ptr: *const u8) -> isize {
+        ptr.addr().wrapping_sub(self.root_addr) as isize
     }
 
     pub fn get_safe(&self, index: i16) -> Result<u8, OutOfRangeError> {
-        let ptr = unsafe { self.curr.offset(index as isize) };
-        if TAPE_RANGE.contains(&self.ptr(ptr)) {
+        let ptr = self.curr.wrapping_offset(index as isize);
+        if TAPE_RANGE.contains(&self.absolute_tapeidx(ptr)) {
             Ok(unsafe { *ptr })
         } else {
             Err(OutOfRangeError {
@@ -96,20 +96,20 @@ impl<'a> UnsafeTape<'a> {
     /// この関数は共有参照から可変ポインタを生成します
     /// 可変操作が可能であるかは呼び出し元が判定してください
     pub fn get_ptr(&self, index: i16) -> *mut u8 {
-        let ptr = unsafe { self.curr.offset(index as isize) };
-        if cfg!(feature = "debug") && !TAPE_RANGE.contains(&self.ptr(ptr)) {
+        let ptr = self.curr.wrapping_offset(index as isize);
+        if cfg!(feature = "debug") && !TAPE_RANGE.contains(&self.absolute_tapeidx(ptr)) {
             panic!(
                 "[UNSAFE!!]: OUT OF RANGE AT UNSAFE CODE, ptr: {}",
-                self.ptr(ptr)
+                self.absolute_tapeidx(ptr)
             );
         }
         ptr
     }
     pub fn get_offset(&self) -> i32 {
-        unsafe { self.curr.offset_from(self.root) as i32 }
+        self.absolute_tapeidx(self.curr) as i32
     }
-    pub unsafe fn offset(&mut self, size: i16) {
-        self.curr = unsafe { self.curr.offset(size as isize) };
+    pub fn offset(&mut self, size: i16) {
+        self.curr = self.curr.wrapping_offset(size as isize);
     }
 }
 impl<'a> core::ops::Index<i16> for UnsafeTape<'a> {
