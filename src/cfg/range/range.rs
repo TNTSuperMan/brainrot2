@@ -1,20 +1,6 @@
-use std::{
-    cmp::{max, min},
-    fmt::Debug,
-    ops::RangeInclusive,
-};
+use std::fmt::Debug;
 
-use crate::TAPE_LENGTH;
-
-pub type AccessRange = RangeInclusive<i16>;
-
-pub fn extend_range(range: &Option<AccessRange>, point: i16) -> Option<AccessRange> {
-    Some(if let Some(r) = range {
-        (min(*r.start(), point))..=(max(*r.end(), point))
-    } else {
-        point..=point
-    })
-}
+use crate::{TAPE_LENGTH, cfg::range::access::AccessRange};
 
 #[derive(Clone, Copy)]
 pub struct OffsetRange {
@@ -34,8 +20,8 @@ impl Debug for OffsetRange {
         write!(f, "{}..={}", self.start, self.end)
     }
 }
-impl From<RangeInclusive<i16>> for OffsetRange {
-    fn from(value: RangeInclusive<i16>) -> Self {
+impl From<AccessRange> for OffsetRange {
+    fn from(value: AccessRange) -> Self {
         OffsetRange {
             start: 0 - *value.start(),
             end: ((TAPE_LENGTH - 1) as u16).wrapping_sub_signed(*value.end()),

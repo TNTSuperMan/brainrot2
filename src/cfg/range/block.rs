@@ -1,6 +1,6 @@
 use crate::cfg::{
     cfg::{CFGBlock, CFGEdge},
-    range::range::{AccessRange, extend_range},
+    range::access::{AccessRange, extend_range},
 };
 
 impl CFGBlock {
