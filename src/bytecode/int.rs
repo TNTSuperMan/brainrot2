@@ -9,15 +9,15 @@ struct Mem {
     offset: isize,
     memory: [u8; TAPE_LENGTH],
 }
-impl Index<&i16> for Mem {
+impl Index<i16> for Mem {
     type Output = u8;
-    fn index(&self, index: &i16) -> &Self::Output {
-        &self.memory[(self.offset + *index as isize) as usize]
+    fn index(&self, index: i16) -> &Self::Output {
+        &self.memory[(self.offset + index as isize) as usize]
     }
 }
-impl IndexMut<&i16> for Mem {
-    fn index_mut(&mut self, index: &i16) -> &mut Self::Output {
-        &mut self.memory[(self.offset + *index as isize) as usize]
+impl IndexMut<i16> for Mem {
+    fn index_mut(&mut self, index: i16) -> &mut Self::Output {
+        &mut self.memory[(self.offset + index as isize) as usize]
     }
 }
 
@@ -45,18 +45,18 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
         if DEBUG {
             exec_counts[pc] += 1;
         }
-        match &bytecodes[pc] {
+        match bytecodes[pc] {
             Bytecode::SetC(p1, value) => {
-                mem[p1] = *value;
+                mem[p1] = value;
             }
             Bytecode::SetL(p1, p2) => {
                 mem[p1] = mem[p2];
             }
             Bytecode::Add(ptr, val) => {
-                mem[ptr] = mem[ptr].wrapping_add(*val);
+                mem[ptr] = mem[ptr].wrapping_add(val);
             }
             Bytecode::AddC(p1, p2, value) => {
-                mem[p1] = mem[p2].wrapping_add(*value);
+                mem[p1] = mem[p2].wrapping_add(value);
             }
             Bytecode::AddL(p1, p2, p3) => {
                 mem[p1] = mem[p2].wrapping_add(mem[p3]);
@@ -65,7 +65,7 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
                 mem[p1] = mem[p1].wrapping_add(mem[p2]);
             }
             Bytecode::SubLC(p1, p2, value) => {
-                mem[p1] = mem[p2].wrapping_sub(*value);
+                mem[p1] = mem[p2].wrapping_sub(value);
             }
             Bytecode::SubCL(p1, value, p3) => {
                 mem[p1] = value.wrapping_sub(mem[p3]);
@@ -74,17 +74,17 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
                 mem[p1] = mem[p2].wrapping_sub(mem[p3]);
             }
             Bytecode::MulC(p1, p2, value) => {
-                mem[p1] = mem[p2].wrapping_mul(*value);
+                mem[p1] = mem[p2].wrapping_mul(value);
             }
             Bytecode::MulL(p1, p2, p3) => {
                 mem[p1] = mem[p2].wrapping_mul(mem[p3]);
             }
 
             Bytecode::MulAddC(p1, value, p3, factor) => {
-                mem[p1] = value.wrapping_add(mem[p3].wrapping_mul(*factor));
+                mem[p1] = value.wrapping_add(mem[p3].wrapping_mul(factor));
             }
             Bytecode::MulAddL(p1, p2, p3, factor) => {
-                mem[p1] = mem[p2].wrapping_add(mem[p3].wrapping_mul(*factor));
+                mem[p1] = mem[p2].wrapping_add(mem[p3].wrapping_mul(factor));
             }
 
             Bytecode::In(p1) => {
@@ -103,22 +103,22 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
             }
             Bytecode::OutConst(v1) => {
                 if !DEBUG {
-                    let _ = stdout.write(&[*v1]);
+                    let _ = stdout.write(&[v1]);
                 }
             }
             Bytecode::Jump(a1) => {
-                pc = pc.wrapping_add_signed(*a1 as isize);
+                pc = pc.wrapping_add_signed(a1 as isize);
                 continue;
             }
             Bytecode::JumpIfZero(p1, a2) => {
                 if mem[p1] == 0 {
-                    pc = pc.wrapping_add_signed(*a2 as isize);
+                    pc = pc.wrapping_add_signed(a2 as isize);
                     continue;
                 }
             }
             Bytecode::JumpIfNotZero(p1, a2) => {
                 if mem[p1] != 0 {
-                    pc = pc.wrapping_add_signed(*a2 as isize);
+                    pc = pc.wrapping_add_signed(a2 as isize);
                     continue;
                 }
             }
@@ -154,16 +154,16 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
             }
 
             Bytecode::SetCSetC(p1, c1, p2, c2) => {
-                mem[p1] = *c1;
-                mem[p2] = *c2;
+                mem[p1] = c1;
+                mem[p2] = c2;
             }
             Bytecode::AddAdd(p1, c1, p2, c2) => {
-                mem[p1] = mem[p1].wrapping_add(*c1);
-                mem[p2] = mem[p2].wrapping_add(*c2);
+                mem[p1] = mem[p1].wrapping_add(c1);
+                mem[p2] = mem[p2].wrapping_add(c2);
             }
             Bytecode::AddSetC(p1, c1, p2, c2) => {
-                mem[p1] = mem[p1].wrapping_add(*c1);
-                mem[p2] = *c2;
+                mem[p1] = mem[p1].wrapping_add(c1);
+                mem[p2] = c2;
             }
             Bytecode::MulAddMulAdd {
                 src,
@@ -172,9 +172,9 @@ pub fn debug_exec_bytecode<const DEBUG: bool>(
                 val1,
                 val2,
             } => {
-                mem[dst1] = mem[dst1].wrapping_add(mem[src].wrapping_mul(*val1));
-                let dst2 = src.wrapping_add(*dst2_rel as i16);
-                mem[&dst2] = mem[&dst2].wrapping_add(mem[src].wrapping_mul(*val2));
+                mem[dst1] = mem[dst1].wrapping_add(mem[src].wrapping_mul(val1));
+                let dst2 = src.wrapping_add(dst2_rel as i16);
+                mem[dst2] = mem[dst2].wrapping_add(mem[src].wrapping_mul(val2));
             }
             Bytecode::OutOut(p1, p2) => {
                 if !DEBUG {

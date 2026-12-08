@@ -2,13 +2,13 @@ use crate::cfg::cfg::{CFGExpr, CFGOp, CFGValue};
 
 impl CFGOp {
     pub fn reads(&self) -> Vec<i16> {
-        match self {
+        match *self {
             Self::Out(CFGValue::Const(_)) => vec![],
 
-            Self::Out(CFGValue::Load(p)) => vec![*p],
+            Self::Out(CFGValue::Load(p)) => vec![p],
 
             Self::Assign(_, expr) => {
-                let values: &[&CFGValue] = match expr {
+                let values: &[CFGValue] = match expr {
                     CFGExpr::In => &[],
 
                     CFGExpr::Value(v) => &[v],
@@ -19,9 +19,9 @@ impl CFGOp {
                     | CFGExpr::MulAdd(v1, v2, _) => &[v1, v2],
                 };
                 let mut refs = vec![];
-                for val in values {
+                for val in values.iter().copied() {
                     if let CFGValue::Load(ptr) = val {
-                        refs.push(*ptr);
+                        refs.push(ptr);
                     }
                 }
                 refs
@@ -29,8 +29,8 @@ impl CFGOp {
         }
     }
     pub fn writes(&self) -> Option<i16> {
-        if let CFGOp::Assign(ptr, _) = self {
-            Some(*ptr)
+        if let CFGOp::Assign(ptr, _) = *self {
+            Some(ptr)
         } else {
             None
         }

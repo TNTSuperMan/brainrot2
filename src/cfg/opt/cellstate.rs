@@ -30,10 +30,10 @@ impl CFG {
             pointer: b_pointer,
             zero,
             ..
-        } = &block.edge
+        } = block.edge
         {
-            if *b_pointer == pointer {
-                if *zero == from {
+            if b_pointer == pointer {
+                if zero == from {
                     return CellState::Const(0);
                 }
                 CellState::NonZero
@@ -44,9 +44,9 @@ impl CFG {
             pointer: b_pointer,
             jumpto,
             ..
-        } = &block.edge
+        } = block.edge
         {
-            return if *b_pointer == pointer && *jumpto == from {
+            return if b_pointer == pointer && jumpto == from {
                 CellState::Const(0)
             } else {
                 CellState::Unknown
@@ -64,9 +64,9 @@ impl CFG {
             .iter()
             .rev()
             .find(|&inst| inst.writes() == Some(pointer));
-        if let Some(last_assign) = last_assign {
+        if let Some(&last_assign) = last_assign {
             return if let CFGOp::Assign(_, CFGExpr::Value(CFGValue::Const(c))) = last_assign {
-                CellState::Const(*c)
+                CellState::Const(c)
             } else {
                 fallback
             };
@@ -88,9 +88,9 @@ impl CFG {
             [] => CellState::Const(0),
             [pred] => self.internal_get_cellstate(block_i, *pred, pointer, recursive_count + 1),
             preds => {
-                let (first, preds) = preds.split_first().unwrap();
+                let (&first, preds) = preds.split_first().unwrap();
                 let state =
-                    self.internal_get_cellstate(block_i, *first, pointer, recursive_count + 1);
+                    self.internal_get_cellstate(block_i, first, pointer, recursive_count + 1);
                 if preds.iter().all(|p| {
                     state == self.internal_get_cellstate(block_i, *p, pointer, recursive_count + 1)
                 }) {

@@ -97,8 +97,8 @@ impl Debug for CFGEdge {
 }
 impl CFGEdge {
     pub fn successor(&self) -> Vec<usize> {
-        match self {
-            Self::Jump(to) => vec![*to],
+        match *self {
+            Self::Jump(to) => vec![to],
             Self::Branch {
                 pointer: _,
                 zero,
@@ -109,14 +109,14 @@ impl CFGEdge {
                 zero,
                 nonzero,
                 ir_at: _,
-            } => vec![*zero, *nonzero],
-            Self::FindZeroAndJump { jumpto, .. } => vec![*jumpto],
+            } => vec![zero, nonzero],
+            Self::FindZeroAndJump { jumpto, .. } => vec![jumpto],
             Self::End => vec![],
         }
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CFGOp {
     Out(CFGValue),
     Assign(i16, CFGExpr),
@@ -130,7 +130,7 @@ impl Debug for CFGOp {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CFGExpr {
     Value(CFGValue),
     Add(CFGValue, CFGValue),
